@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Log Service — AeroTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>Log Service / Overhaul</h1>
+        <p>Record a service event — updates the component's lifecycle clock</p>
+    </div>
+    <a href="/components" class="btn btn-ghost">← Components</a>
+</div>
+
+{% set pre_install  = request.args.get('installation_id','') %}
+{% set pre_comp     = request.args.get('component_id','') %}
+{% set pre_unit     = request.args.get('component_unit_id','') %}
+
+<div style="max-width:680px">
+<div class="card">
+<form method="POST" action="/log-service">
+
+    <input type="hidden" name="component_id"      id="component-id-field"      value="{{ pre_comp }}">
+    <input type="hidden" name="component_unit_id" id="component-unit-id-field" value="{{ pre_unit }}">
+
+    <div class="form-group full mb-1">
+        <label>Component *</label>
+        <select name="installation_id" id="install-select" required onchange="syncMeta(this)">
+            <option value="">— Select a component —</option>
+            {% for c in components %}
+            <option value="{{ c.installation_id }}"
+                    data-component-id="{{ c.component_id }}"
+                    data-component-unit-id="{{ c.component_unit_id }}"
+                    data-serial="{{ c.serial_number }}"
+                    data-subsystem="{{ c.subsystem }}"
+                    data-type="{{ c.aircraft_type }}"
+                    data-action="{{ c.action_at_limit }}"
+                    data-alert="{{ c.alert }}"
+                    data-driver="{{ c.binding_limit.metric }}"
+                    data-remaining="{{ c.binding_limit.remaining|int if c.binding_limit.remaining is not none else 'N/A' }}"
+                    data-unit="{{ c.binding_limit.unit }}"
+                    {% if pre_install == c.installation_id|string %}selected{% endif %}>
+                [{{ c.aircraft_type[:2].upper() }}] {{ c.component_name }}
+                {% if c.alert == 'overdue' %} — ⚠ OVERDUE
+                {% elif c.alert == 'due_soon' %} — ⏱ DUE SOON
+                {% endif %}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Component meta panel — shown after selection -->
+    <div id="comp-meta" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.9rem 1rem;margin-bottom:1.25rem">
+        <div class="section-title" style="margin-bottom:0.5rem">Selected Component</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem;font-size:0.8rem">
+            <div><span class="text-muted">Serial Number</span><br><span id="meta-serial" style="font-weight:500;font-family:var(--mono)"></span></div>
+            <div><span class="text-muted">Subsystem</span><br><span id="meta-sub" style="font-weight:500"></span></div>
+            <div><span class="text-muted">Type</span><br><span id="meta-type" style="font-weight:500"></span></div>
+            <div><span class="text-muted">Binding Limit</span><br><span id="meta-driver" style="font-weight:500;font-family:var(--mono)"></span></div>
+            <div><span class="text-muted">Remaining</span><br><span id="meta-remaining" style="font-weight:500;font-family:var(--mono)"></span></div>
+            <div><span class="text-muted">Required Action</span><br><span id="meta-action" style="font-weight:500"></span></div>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Service Date *</label>
+            <input type="date" name="service_date" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+            <label>Service Type *</label>
+            <select name="service_type" id="service-type" required onchange="toggleSerialField(this.value)">
+                <option value="Overhaul">Overhaul — full rebuild, clock reset to zero</option>
+                <option value="Replacement">Replacement — new part installed</option>
+                <option value="Inspection">Inspection — inspected &amp; returned to service</option>
+                <option value="Repair">Repair — repaired &amp; returned to service</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Serial number — only required for Replacement -->
+    <div id="serial-field" style="display:none">
+        <hr class="divider">
+        <div class="section-title">New Part Serial Number</div>
+        <p class="text-muted text-sm mb-1">
+            Enter the serial number of the replacement part being installed.
+            This creates a new unit record in the system.
+        </p>
+        <div class="form-group">
+            <label>Serial Number *</label>
+            <input type="text" name="new_serial_number" id="new-serial-number"
+                   placeholder="e.g. SLK-4370-A1234"
+                   style="font-family:var(--mono)">
+        </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-group">
+        <label>Notes / Work Order Reference</label>
+        <textarea name="notes" placeholder="Work order number, technician name, parts replaced…"></textarea>
+    </div>
+
+    <div id="banner-overhaul" class="banner warn" style="margin-top:1.25rem;margin-bottom:1.25rem">
+        <span class="banner-icon">ℹ</span>
+        <div>
+            <strong>Overhaul</strong>
+            <div class="sub">The part's accumulated life is reset to zero. The same serial number is reinstalled. Use this when an overhaul facility has restored the part to zero-time condition.</div>
+        </div>
+    </div>
+    <div id="banner-replacement" class="banner info" style="display:none;margin-top:1.25rem;margin-bottom:1.25rem">
+        <span class="banner-icon">ℹ</span>
+        <div>
+            <strong>Replacement</strong>
+            <div class="sub">A new serial number is registered and installed. The old part's history is preserved. The new part starts with zero accumulated life.</div>
+        </div>
+    </div>
+    <div id="banner-inspection" class="banner info" style="display:none;margin-top:1.25rem;margin-bottom:1.25rem">
+        <span class="banner-icon">ℹ</span>
+        <div>
+            <strong>Inspection / Repair</strong>
+            <div class="sub">The same serial number is returned to service. Accumulated life carries over — only the install date resets (calendar limits restart from today).</div>
+        </div>
+    </div>
+
+    <div class="flex gap-h">
+        <button type="submit" class="btn btn-primary">Record Service</button>
+        <a href="/components" class="btn btn-ghost">Cancel</a>
+    </div>
+
+</form>
+</div>
+</div>
+
+<script>
+function syncMeta(select) {
+    const opt = select.options[select.selectedIndex];
+    document.getElementById('component-id-field').value      = opt.dataset.componentId     || '';
+    document.getElementById('component-unit-id-field').value = opt.dataset.componentUnitId || '';
+    const meta = document.getElementById('comp-meta');
+    if (!opt.dataset.componentId) { meta.style.display = 'none'; return; }
+    meta.style.display = 'block';
+    document.getElementById('meta-serial').textContent    = opt.dataset.serial     || '—';
+    document.getElementById('meta-sub').textContent       = opt.dataset.subsystem  || '—';
+    document.getElementById('meta-type').textContent      = opt.dataset.type       || '—';
+    document.getElementById('meta-driver').textContent    = opt.dataset.driver     || '—';
+    const rem = opt.dataset.remaining;
+    const unit = opt.dataset.unit;
+    const alert = opt.dataset.alert;
+    const remEl = document.getElementById('meta-remaining');
+    remEl.textContent = rem !== 'N/A' ? `${rem} ${unit}` : '—';
+    remEl.style.color = alert === 'overdue' ? 'var(--danger)' : alert === 'due_soon' ? 'var(--warn)' : 'var(--ok)';
+    document.getElementById('meta-action').textContent    = opt.dataset.action     || '—';
+}
+
+function toggleSerialField(serviceType) {
+    const serialField = document.getElementById('serial-field');
+    const serialInput = document.getElementById('new-serial-number');
+    const isReplacement = serviceType === 'Replacement';
+    serialField.style.display = isReplacement ? 'block' : 'none';
+    serialInput.required = isReplacement;
+
+    document.getElementById('banner-overhaul').style.display    = serviceType === 'Overhaul'    ? 'flex' : 'none';
+    document.getElementById('banner-replacement').style.display = serviceType === 'Replacement' ? 'flex' : 'none';
+    document.getElementById('banner-inspection').style.display  = (serviceType === 'Inspection' || serviceType === 'Repair') ? 'flex' : 'none';
+}
+
+syncMeta(document.getElementById('install-select'));
+toggleSerialField(document.getElementById('service-type').value);
+</script>
+
+{% endblock %}

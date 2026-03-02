@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Flight History — AeroTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>Flight History</h1>
+        <p>All logged flights for N172SK</p>
+    </div>
+    <a href="/log-flight" class="btn btn-primary">+ Log Flight</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Route</th>
+                <th>AF Hours</th>
+                <th>AF Cycles</th>
+                <th>Eng Hours</th>
+                <th>Eng Cycles</th>
+                <th>Logged By</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% if logs %}
+            {% for log in logs %}
+            <tr>
+                <td class="muted mono">{{ log.id }}</td>
+                <td class="mono">{{ log.log_date }}</td>
+                <td class="mono">{{ log.departure or '—' }} → {{ log.destination or '—' }}</td>
+                <td class="mono">{{ "%.1f"|format(log.airframe_hours_flown) }}</td>
+                <td class="mono">{{ log.airframe_cycles }}</td>
+                <td class="mono">{{ "%.1f"|format(log.engine_hours_run) }}</td>
+                <td class="mono">{{ log.engine_cycles }}</td>
+                <td class="muted">{{ log.logged_by or '—' }}</td>
+                <td class="muted">{{ log.notes or '—' }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="9" style="text-align:center;padding:2.5rem;color:var(--text-muted)">
+                    No flights logged yet.
+                    <a href="/log-flight" style="color:var(--accent)">Log your first flight →</a>
+                </td>
+            </tr>
+        {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% if logs %}
+<p class="text-muted text-sm mt-1">{{ logs|length }} flights shown</p>
+{% endif %}
+
+{% endblock %}

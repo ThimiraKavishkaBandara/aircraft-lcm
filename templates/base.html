@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AeroTrack{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:           #f7f8fa;
+            --surface:      #ffffff;
+            --surface2:     #f0f2f5;
+            --border:       #e2e5ea;
+            --border-dark:  #c8cdd6;
+            --text:         #1a1f2e;
+            --text-mid:     #4a5568;
+            --text-muted:   #8a96a8;
+            --accent:       #1a56db;
+            --accent-bg:    #eff4ff;
+            --ok:           #057a55;
+            --ok-bg:        #f0fdf4;
+            --ok-border:    #bbf7d0;
+            --warn:         #b45309;
+            --warn-bg:      #fffbeb;
+            --warn-border:  #fde68a;
+            --danger:       #c81e1e;
+            --danger-bg:    #fff5f5;
+            --danger-border:#fecaca;
+            --font:         'IBM Plex Sans', sans-serif;
+            --mono:         'IBM Plex Mono', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+        /* NAV */
+        nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; height: 52px; position: sticky; top: 0; z-index: 100; }
+        .nav-brand { font-size: 0.95rem; font-weight: 600; color: var(--text); text-decoration: none; margin-right: 2.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+        .nav-links { display: flex; gap: 0.1rem; flex: 1; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; padding: 0.35rem 0.8rem; border-radius: 5px; font-size: 0.82rem; font-weight: 500; transition: all 0.12s; }
+        .nav-links a:hover { color: var(--text); background: var(--surface2); }
+        .nav-links a.active { color: var(--accent); background: var(--accent-bg); }
+        .nav-meta { font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); border: 1px solid var(--border); padding: 0.25rem 0.65rem; border-radius: 4px; background: var(--surface2); }
+        .nav-meta strong { color: var(--text); }
+
+        /* LAYOUT */
+        main { padding: 2rem; max-width: 1440px; margin: 0 auto; }
+        .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.75rem; }
+        .page-header h1 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.2px; }
+        .page-header p { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.2rem; }
+
+        /* CARD */
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; }
+        .card-label { font-size: 0.67rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; }
+
+        /* STATS */
+        .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; }
+        .stat-label { font-size: 0.67rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; }
+        .stat-value { font-family: var(--mono); font-size: 1.6rem; font-weight: 500; line-height: 1; }
+        .stat-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem; }
+        .stat.danger { border-color: var(--danger-border); background: var(--danger-bg); }
+        .stat.danger .stat-value { color: var(--danger); }
+        .stat.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+        .stat.warn .stat-value { color: var(--warn); }
+        .stat.ok { border-color: var(--ok-border); background: var(--ok-bg); }
+        .stat.ok .stat-value { color: var(--ok); }
+
+        /* BANNERS */
+        .banner { border-radius: 7px; padding: 0.85rem 1.1rem; margin-bottom: 1.1rem; display: flex; gap: 0.75rem; font-size: 0.83rem; }
+        .banner-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+        .banner.danger { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); }
+        .banner.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); }
+        .banner strong { font-weight: 600; display: block; }
+        .banner .sub { color: var(--text-mid); font-size: 0.78rem; margin-top: 0.15rem; }
+
+        /* TABLES */
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+        thead tr { background: var(--surface2); border-bottom: 1px solid var(--border); }
+        th { padding: 0.6rem 0.9rem; text-align: left; font-size: 0.67rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: var(--bg); }
+        td { padding: 0.6rem 0.9rem; vertical-align: middle; }
+        td.mono { font-family: var(--mono); font-size: 0.76rem; }
+        td.muted { color: var(--text-muted); font-size: 0.78rem; }
+        td.mid { color: var(--text-mid); }
+
+        /* row alert states */
+        tr.row-danger { background: #fff8f8; }
+        tr.row-warn   { background: #fffdf5; }
+        tr.row-danger:hover { background: #ffefef; }
+        tr.row-warn:hover   { background: #fffaeb; }
+
+        /* BADGES */
+        .badge { display: inline-flex; align-items: center; padding: 0.17rem 0.48rem; border-radius: 4px; font-size: 0.67rem; font-weight: 600; letter-spacing: 0.2px; white-space: nowrap; }
+        .b-ok     { background: var(--ok-bg);     color: var(--ok);     border: 1px solid var(--ok-border); }
+        .b-warn   { background: var(--warn-bg);   color: var(--warn);   border: 1px solid var(--warn-border); }
+        .b-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+        .b-accent { background: var(--accent-bg); color: var(--accent); border: 1px solid #c7d7f9; }
+        .b-gray   { background: var(--surface2);  color: var(--text-mid); border: 1px solid var(--border); }
+        .b-af     { background: #eff4ff; color: #1a56db; border: 1px solid #c7d7f9; }
+        .b-eng    { background: #f5f0ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+        .b-avi    { background: #f0fdf4; color: #057a55; border: 1px solid #bbf7d0; }
+
+        /* METRIC PILL — shows which indicator is driving the alert */
+        .mpill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.18rem 0.5rem; border-radius: 20px; font-family: var(--mono); font-size: 0.67rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); margin: 1px; }
+        .mpill.driver-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); font-weight: 600; }
+        .mpill.driver-warn   { background: var(--warn-bg);   border-color: var(--warn-border);   color: var(--warn);   font-weight: 600; }
+        .mpill.driver-ok     { background: var(--accent-bg); border-color: #c7d7f9;              color: var(--accent); font-weight: 600; }
+
+        /* LIFE BAR */
+        .life-wrap { display: flex; align-items: center; gap: 6px; }
+        .life-bar { width: 70px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+        .life-fill { height: 100%; border-radius: 2px; }
+        .life-fill.ok     { background: var(--ok); }
+        .life-fill.warn   { background: var(--warn); }
+        .life-fill.danger { background: var(--danger); }
+
+        /* FORMS */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1.2rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--text-mid); }
+        input, select, textarea { background: var(--surface); border: 1px solid var(--border-dark); border-radius: 5px; color: var(--text); padding: 0.55rem 0.75rem; font-family: var(--font); font-size: 0.88rem; width: 100%; transition: border-color 0.12s, box-shadow 0.12s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+        textarea { resize: vertical; min-height: 75px; }
+        .field-hint { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+        /* BUTTONS */
+        .btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.52rem 1.1rem; border-radius: 6px; border: 1px solid transparent; cursor: pointer; font-family: var(--font); font-size: 0.82rem; font-weight: 500; text-decoration: none; transition: all 0.12s; white-space: nowrap; }
+        .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .btn-primary:hover { background: #1447c0; }
+        .btn-ghost { background: var(--surface); color: var(--text-mid); border-color: var(--border-dark); }
+        .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+        .btn-sm { padding: 0.28rem 0.65rem; font-size: 0.73rem; }
+
+        /* FLASH */
+        .flash-messages { margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .flash { padding: 0.7rem 1rem; border-radius: 6px; font-size: 0.83rem; }
+        .flash.success { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+        .flash.error   { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); }
+
+        /* UTIL */
+        .flex { display: flex; } .gap-1 { gap: 1rem; } .gap-h { gap: 0.5rem; }
+        .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+        .mt-1 { margin-top: 1rem; } .mt-2 { margin-top: 1.5rem; }
+        .mb-1 { margin-bottom: 1rem; } .mb-h { margin-bottom: 0.5rem; }
+        .text-sm { font-size: 0.78rem; } .text-muted { color: var(--text-muted); } .text-mid { color: var(--text-mid); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+        hr.divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            nav { padding: 0 1rem; }
+            main { padding: 1rem; }
+            .stat-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+<nav>
+    <a href="/" class="nav-brand"><span class="nav-dot"></span>AeroTrack</a>
+    <div class="nav-links">
+        <a href="/"            class="{% if request.endpoint == 'dashboard'       %}active{% endif %}">Dashboard</a>
+        <a href="/components"  class="{% if request.endpoint == 'components'      %}active{% endif %}">Components</a>
+        <a href="/log-flight"  class="{% if request.endpoint == 'log_flight_view' %}active{% endif %}">Log Flight</a>
+        <a href="/log-service" class="{% if request.endpoint == 'log_service'     %}active{% endif %}">Log Service</a>
+        <a href="/flights"     class="{% if request.endpoint == 'flight_history'  %}active{% endif %}">Flight History</a>
+    </div>
+    <div class="nav-meta">Tracking: <strong>N172SK</strong></div>
+</nav>
+<main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

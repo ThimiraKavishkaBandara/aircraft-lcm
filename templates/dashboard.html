@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AeroTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>N172SK · Cessna 172 Skyhawk · Last updated {{ today }}</p>
+    </div>
+    <a href="/log-flight" class="btn btn-primary">+ Log Flight</a>
+</div>
+
+<!-- ── URGENT BANNERS ─────────────────────────────────────────────── -->
+{% if overdue %}
+<div class="banner danger">
+    <span class="banner-icon">⚠</span>
+    <div>
+        <strong>{{ overdue_ct }} component{{ 's' if overdue_ct != 1 }} overdue — action required</strong>
+        <div class="sub">
+            {% for c in overdue[:3] %}{{ c.component_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% if overdue_ct > 3 %} and {{ overdue_ct - 3 }} more…{% endif %}
+            — <a href="/components?alert=overdue" style="color:inherit;text-decoration:underline">View all</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if due_soon_ct > 0 %}
+<div class="banner warn">
+    <span class="banner-icon">⏱</span>
+    <div>
+        <strong>{{ due_soon_ct }} component{{ 's' if due_soon_ct != 1 }} due within 30 days / 50 hours</strong>
+        <div class="sub"><a href="/components?alert=due_soon" style="color:inherit;text-decoration:underline">Review schedule →</a></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── AIRCRAFT TOTALS ────────────────────────────────────────────── -->
+<div class="stat-row">
+    <div class="stat">
+        <div class="stat-label">Airframe Hours</div>
+        <div class="stat-value">{{ "%.1f"|format(aircraft.total_airframe_hours) }}</div>
+        <div class="stat-sub">Total time in service</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Airframe Cycles</div>
+        <div class="stat-value">{{ aircraft.total_airframe_cycles }}</div>
+        <div class="stat-sub">Total landings</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Engine Hours</div>
+        <div class="stat-value">{{ "%.1f"|format(aircraft.total_engine_hours) }}</div>
+        <div class="stat-sub">Since last overhaul</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">Engine Cycles</div>
+        <div class="stat-value">{{ aircraft.total_engine_cycles }}</div>
+        <div class="stat-sub">Start / stop events</div>
+    </div>
+    <div class="stat {% if overdue_ct > 0 %}danger{% else %}ok{% endif %}">
+        <div class="stat-label">Overdue</div>
+        <div class="stat-value">{{ overdue_ct }}</div>
+        <div class="stat-sub">Past their limit</div>
+    </div>
+    <div class="stat {% if due_soon_ct > 0 %}warn{% else %}ok{% endif %}">
+        <div class="stat-label">Due Soon</div>
+        <div class="stat-value">{{ due_soon_ct }}</div>
+        <div class="stat-sub">Next 30 days / 50 hrs</div>
+    </div>
+    <div class="stat ok">
+        <div class="stat-label">In Tolerance</div>
+        <div class="stat-value">{{ ok_ct }}</div>
+        <div class="stat-sub">No action needed</div>
+    </div>
+</div>
+
+<!-- ── BOTTOM GRID ────────────────────────────────────────────────── -->
+<div class="grid-2">
+
+    <!-- Overdue table -->
+    <div class="card">
+        <div class="flex items-center justify-between mb-1">
+            <div class="card-label" style="margin:0">Overdue Components</div>
+            <a href="/components?alert=overdue" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if overdue %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>Component</th>
+                    <th>Driver</th>
+                    <th>Overdue By</th>
+                    <th>Action</th>
+                </tr></thead>
+                <tbody>
+                {% for c in overdue %}
+                <tr class="row-danger">
+                    <td>
+                        <div style="font-weight:500;font-size:0.8rem">{{ c.component_name }}</div>
+                        <div class="text-muted text-sm">{{ c.subsystem }}</div>
+                    </td>
+                    <td><span class="mpill driver-danger">{{ c.binding_limit.metric }}</span></td>
+                    <td><span class="badge b-danger">{{ c.binding_limit.remaining|int|abs }} {{ c.binding_limit.unit }}</span></td>
+                    <td><a href="/log-service?installation_id={{ c.installation_id }}&component_id={{ c.component_id }}" class="btn btn-ghost btn-sm">Service</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-sm">✓ No overdue components</p>
+        {% endif %}
+    </div>
+
+    <!-- Due soon table -->
+    <div class="card">
+        <div class="flex items-center justify-between mb-1">
+            <div class="card-label" style="margin:0">Due Soon</div>
+            <a href="/components?alert=due_soon" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if due_soon %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th>Component</th>
+                    <th>Driver</th>
+                    <th>Remaining</th>
+                    <th>Action</th>
+                </tr></thead>
+                <tbody>
+                {% for c in due_soon %}
+                <tr class="row-warn">
+                    <td>
+                        <div style="font-weight:500;font-size:0.8rem">{{ c.component_name }}</div>
+                        <div class="text-muted text-sm">{{ c.subsystem }}</div>
+                    </td>
+                    <td><span class="mpill driver-warn">{{ c.binding_limit.metric }}</span></td>
+                    <td><span class="badge b-warn">{{ c.binding_limit.remaining|int }} {{ c.binding_limit.unit }}</span></td>
+                    <td><a href="/log-service?installation_id={{ c.installation_id }}&component_id={{ c.component_id }}" class="btn btn-ghost btn-sm">Schedule</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-sm">✓ Nothing due in the next 30 days</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- ── RECENT FLIGHTS ─────────────────────────────────────────────── -->
+<div class="card mt-2">
+    <div class="flex items-center justify-between mb-1">
+        <div class="card-label" style="margin:0">Recent Flights</div>
+        <div class="flex gap-h">
+            <a href="/flights" class="btn btn-ghost btn-sm">Full history</a>
+            <a href="/log-flight" class="btn btn-primary btn-sm">+ Log flight</a>
+        </div>
+    </div>
+    {% if recent_logs %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Date</th><th>Route</th><th>AF Hrs</th><th>AF Cycles</th>
+                <th>Eng Hrs</th><th>Eng Cycles</th><th>Notes</th>
+            </tr></thead>
+            <tbody>
+            {% for log in recent_logs %}
+            <tr>
+                <td class="mono">{{ log.log_date }}</td>
+                <td class="mono">{{ log.departure or '—' }} → {{ log.destination or '—' }}</td>
+                <td class="mono">{{ "%.1f"|format(log.airframe_hours_flown) }}</td>
+                <td class="mono">{{ log.airframe_cycles }}</td>
+                <td class="mono">{{ "%.1f"|format(log.engine_hours_run) }}</td>
+                <td class="mono">{{ log.engine_cycles }}</td>
+                <td class="muted">{{ log.notes or '—' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted text-sm">No flights logged yet. <a href="/log-flight" style="color:var(--accent)">Log your first flight →</a></p>
+    {% endif %}
+</div>
+
+{% endblock %}

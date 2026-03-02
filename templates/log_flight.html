@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Log Flight — AeroTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>Log Flight</h1>
+        <p>Aircraft totals and all component remaining life update automatically on submit</p>
+    </div>
+    <a href="/" class="btn btn-ghost">← Dashboard</a>
+</div>
+
+<div style="max-width:680px">
+<div class="card">
+<form method="POST" action="/log-flight">
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Flight Date *</label>
+            <input type="date" name="log_date" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+            <label>Logged By</label>
+            <input type="text" name="logged_by" placeholder="Pilot / mechanic name">
+        </div>
+        <div class="form-group">
+            <label>Departure (ICAO)</label>
+            <input type="text" name="departure" placeholder="e.g. KORD" maxlength="6" style="text-transform:uppercase">
+        </div>
+        <div class="form-group">
+            <label>Destination (ICAO)</label>
+            <input type="text" name="destination" placeholder="e.g. KMDW" maxlength="6" style="text-transform:uppercase">
+        </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-title">Airframe Metrics</div>
+    <p class="text-muted text-sm mb-1">Hours = total Hobbs time this flight. Cycles = number of landings (normally 1).</p>
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Airframe Hours Flown *</label>
+            <input type="number" name="airframe_hours" step="0.1" min="0" placeholder="e.g. 1.5" required>
+        </div>
+        <div class="form-group">
+            <label>Airframe Cycles (Landings) *</label>
+            <input type="number" name="airframe_cycles" min="0" placeholder="e.g. 1" required>
+        </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-title">Engine Metrics</div>
+    <p class="text-muted text-sm mb-1">
+        Normally matches airframe values. Only differs if engine was run on the ground
+        (e.g. maintenance run-up without a flight).
+    </p>
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Engine Hours Run *</label>
+            <input type="number" name="engine_hours" step="0.1" min="0" placeholder="e.g. 1.5" required>
+        </div>
+        <div class="form-group">
+            <label>Engine Cycles (Start / Stops) *</label>
+            <input type="number" name="engine_cycles" min="0" placeholder="e.g. 1" required>
+        </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Any remarks about this flight…"></textarea>
+    </div>
+
+    <!-- Current totals reminder -->
+    <div style="background:var(--surface2);border-radius:6px;padding:1rem;margin-top:1.25rem;margin-bottom:1.25rem;border:1px solid var(--border)">
+        <div class="section-title" style="margin-bottom:0.6rem">Current Totals Before This Entry</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+            <div>
+                <div class="text-muted text-sm">AF Hours</div>
+                <div class="text-mono" style="font-size:0.95rem;font-weight:500">{{ "%.1f"|format(aircraft.total_airframe_hours) }}</div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">AF Cycles</div>
+                <div class="text-mono" style="font-size:0.95rem;font-weight:500">{{ aircraft.total_airframe_cycles }}</div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">Eng Hours</div>
+                <div class="text-mono" style="font-size:0.95rem;font-weight:500">{{ "%.1f"|format(aircraft.total_engine_hours) }}</div>
+            </div>
+            <div>
+                <div class="text-muted text-sm">Eng Cycles</div>
+                <div class="text-mono" style="font-size:0.95rem;font-weight:500">{{ aircraft.total_engine_cycles }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex gap-h">
+        <button type="submit" class="btn btn-primary">Submit Flight Log</button>
+        <a href="/" class="btn btn-ghost">Cancel</a>
+    </div>
+
+</form>
+</div>
+</div>
+{% endblock %}
